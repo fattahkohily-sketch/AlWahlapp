@@ -3,567 +3,253 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>مراسلة برقم الهاتف و OTP</title>
+  <title>NEXUS CHAT // مراسلة فورية</title>
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    :root {
+      --bg-0: #060913;
+      --bg-2: rgba(18, 27, 48, 0.82);
+      --border: rgba(56, 189, 248, 0.18);
+      --border-strong: rgba(52, 211, 153, 0.38);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-2: #06b6d4;
+    }
+    * { box-sizing: border-box; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
     body {
-      margin: 0;
-      background: #0f172a;
-      color: #e2e8f0;
-      display: flex;
-      justify-content: center;
-      padding: 16px;
+      margin: 0; min-height: 100vh;
+      background: radial-gradient(circle at 15% 15%, rgba(16,185,129,0.15), transparent 40%),
+                  radial-gradient(circle at 85% 85%, rgba(6,182,212,0.15), transparent 42%), var(--bg-0);
+      color: var(--text); display: flex; justify-content: center; align-items: center; padding: 14px;
     }
-    .app {
-      width: 100%;
-      max-width: 680px;
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 14px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      height: 92vh;
+    .shell {
+      width: 100%; max-width: 720px; height: 94vh; max-height: 860px;
+      background: var(--bg-2); backdrop-filter: blur(18px); border: 1px solid var(--border);
+      border-radius: 22px; box-shadow: 0 24px 70px rgba(0,0,0,0.65); overflow: hidden;
+      display: flex; flex-direction: column;
     }
-    .auth-box {
-      padding: 24px 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
+    .auth-screen { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 28px 24px; gap: 16px; overflow-y: auto; }
+    .brand-badge {
+      display: inline-flex; align-items: center; gap: 6px; align-self: flex-start;
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; color: #6ee7b7;
+      background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.3);
     }
-    .auth-box h2 { margin: 0 0 4px; font-size: 20px; color: #34d399; }
-    .auth-box p { margin: 0; font-size: 13px; color: #94a3b8; line-height: 1.5; }
-    .field-row { display: flex; flex-direction: column; gap: 6px; }
-    label { font-size: 13px; color: #cbd5e1; }
-    input {
-      background: #0f172a;
-      color: #f8fafc;
-      border: 1px solid #475569;
-      border-radius: 8px;
-      padding: 10px 12px;
-      font-size: 15px;
-      width: 100%;
+    .auth-title {
+      margin: 0; font-size: 23px; font-weight: 800;
+      background: linear-gradient(90deg, #fff, #67e8f9, #6ee7b7);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     }
-    button {
-      background: #10b981;
-      color: #06281e;
-      border: none;
-      border-radius: 8px;
-      padding: 9px 14px;
-      font-weight: 700;
-      cursor: pointer;
-      font-size: 14px;
+    .auth-sub { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.6; }
+    .mode-tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      background: rgba(6,9,19,0.7); padding: 5px; border-radius: 14px; border: 1px solid var(--border);
     }
-    button.secondary { background: #334155; color: #f1f5f9; font-weight: 600; }
-    button.danger { background: #ef4444; color: #fff; }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .dev-hint {
-      background: #064e3b;
-      color: #a7f3d0;
-      border: 1px solid #059669;
-      padding: 10px 12px;
-      border-radius: 8px;
-      font-size: 13px;
+    .tab-btn { background: transparent; color: var(--muted); border: none; border-radius: 10px; padding: 10px; font-size: 14px; font-weight: 700; cursor: pointer; }
+    .tab-btn.active { background: linear-gradient(135deg, rgba(16,185,129,0.24), rgba(6,182,212,0.18)); color: #fff; border: 1px solid var(--border-strong); }
+    .form-grid { display: flex; flex-direction: column; gap: 13px; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 12px; color: #cbd5e1; font-weight: 600; }
+    .input-control {
+      width: 100%; padding: 12px 14px; border-radius: 12px;
+      border: 1px solid rgba(148,163,184,0.22); background: rgba(6,9,19,0.75);
+      color: var(--text); font-size: 15px; outline: none;
     }
-    .err-hint {
-      background: #450a0a;
-      color: #fecaca;
-      border: 1px solid #dc2626;
-      padding: 10px 12px;
-      border-radius: 8px;
-      font-size: 13px;
+    .input-control:focus { border-color: var(--accent-2); }
+    .primary-cta {
+      width: 100%; padding: 12px 16px; border-radius: 12px; border: none;
+      background: linear-gradient(135deg, #10b981, #06b6d4); color: #031318;
+      font-size: 15px; font-weight: 800; cursor: pointer;
     }
-    .chat-view { display: none; flex-direction: column; height: 100%; }
-    .chat-view.active { display: flex; }
-    .header {
-      padding: 12px 16px;
-      background: #0f172a;
-      border-bottom: 1px solid #334155;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      justify-content: space-between;
+    .alert-err { padding: 11px 14px; border-radius: 12px; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.4); color: #fca5a5; font-size: 13px; }
+    .chat-screen { display: none; flex-direction: column; height: 100%; }
+    .chat-screen.active { display: flex; }
+    .topbar {
+      padding: 12px 16px; background: rgba(6,9,19,0.8); border-bottom: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
     }
-    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .controls input[type="number"] { width: 82px; padding: 6px 8px; font-size: 13px; }
-    .user-chip { font-size: 12px; color: #a7f3d0; background: #064e3b; padding: 4px 10px; border-radius: 999px; }
-    .status { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: #334155; }
-    .status.connected { background: #065f46; color: #a7f3d0; }
-    .typing-bar {
-      min-height: 24px;
-      padding: 4px 16px;
-      font-size: 12px;
-      color: #34d399;
-      background: #0f172a;
-      border-bottom: 1px solid #1e293b;
-    }
-    .messages {
-      flex: 1;
-      overflow-y: auto;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      background: #131c2e;
-    }
-    .msg {
-      max-width: 82%;
-      padding: 10px 13px;
-      border-radius: 12px;
-      line-height: 1.5;
-      font-size: 14px;
-      word-wrap: break-word;
-    }
-    .msg.mine { align-self: flex-start; background: #047857; color: #ecfdf5; border-bottom-right-radius: 3px; }
-    .msg.other { align-self: flex-end; background: #334155; color: #f8fafc; border-bottom-left-radius: 3px; }
-    .msg.sys {
-      align-self: center;
-      background: rgba(15, 23, 42, 0.75);
-      color: #94a3b8;
-      font-size: 12px;
-      border: 1px dashed #334155;
-    }
-    .meta {
-      font-size: 11px;
-      opacity: 0.85;
-      margin-top: 4px;
-      display: flex;
-      gap: 8px;
-      justify-content: space-between;
-    }
-    .composer {
-      padding: 12px;
-      background: #0f172a;
-      border-top: 1px solid #334155;
-      display: flex;
-      gap: 8px;
-    }
-    .composer input { flex: 1; }
+    .topbar-left { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill-user { font-size: 12px; font-weight: 700; padding: 5px 11px; border-radius: 999px; background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.32); color: #6ee7b7; }
+    .conv-box { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+    .conv-box input { width: 74px; padding: 5px 8px; border-radius: 8px; border: 1px solid rgba(148,163,184,0.25); background: rgba(15,23,42,0.9); color: #fff; font-size: 13px; }
+    .btn-ghost { padding: 6px 11px; border-radius: 9px; border: 1px solid rgba(148,163,184,0.25); background: rgba(30,41,59,0.7); color: #e2e8f0; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .btn-danger { padding: 6px 11px; border-radius: 9px; border: 1px solid rgba(239,68,68,0.4); background: rgba(239,68,68,0.18); color: #fecaca; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .live-status { font-size: 12px; font-weight: 700; padding: 5px 11px; border-radius: 999px; background: rgba(148,163,184,0.14); color: var(--muted); }
+    .live-status.online { background: rgba(16,185,129,0.18); color: #34d399; }
+    .typing-strip { min-height: 24px; padding: 4px 18px; font-size: 12px; color: #67e8f9; background: rgba(6,9,19,0.45); border-bottom: 1px solid rgba(56,189,248,0.08); display: flex; align-items: center; }
+    .stream { flex: 1; overflow-y: auto; padding: 18px 16px; display: flex; flex-direction: column; gap: 11px; }
+    .bubble { max-width: 80%; padding: 11px 14px; border-radius: 16px; font-size: 14px; line-height: 1.55; word-break: break-word; }
+    .bubble.mine { align-self: flex-start; background: linear-gradient(135deg, rgba(16,185,129,0.28), rgba(6,182,212,0.2)); border: 1px solid rgba(52,211,153,0.36); color: #ecfdf5; }
+    .bubble.other { align-self: flex-end; background: rgba(30,41,59,0.85); border: 1px solid rgba(148,163,184,0.18); color: #f8fafc; }
+    .bubble.sys { align-self: center; background: rgba(6,9,19,0.65); border: 1px dashed rgba(148,163,184,0.22); color: var(--muted); font-size: 12px; padding: 6px 12px; }
+    .bubble-meta { margin-top: 5px; font-size: 11px; color: rgba(226,232,240,0.72); display: flex; justify-content: space-between; gap: 10px; }
+    .composer { padding: 12px 14px; background: rgba(6,9,19,0.82); border-top: 1px solid var(--border); display: flex; gap: 10px; align-items: center; }
+    .composer input { flex: 1; padding: 11px 14px; border-radius: 12px; border: 1px solid rgba(148,163,184,0.24); background: rgba(15,23,42,0.88); color: #fff; font-size: 14px; outline: none; }
+    .send-btn { padding: 11px 18px; border-radius: 12px; border: none; background: linear-gradient(135deg, #10b981, #06b6d4); color: #031318; font-weight: 800; font-size: 14px; cursor: pointer; }
   </style>
 </head>
 <body>
-  <div class="app">
-    <div id="authBox" class="auth-box">
-      <h2>تسجيل الدخول برقم الهاتف</h2>
-      <p>أدخل رقم هاتفك الدولي لاستلام كود التحقق (`OTP`) ثم الدخول مباشرة إلى المحادثة.</p>
-
-      <div class="field-row">
-        <label for="phoneInput">رقم الهاتف (مثال: +967770000000)</label>
-        <input id="phoneInput" type="tel" placeholder="+967770000000" dir="ltr" />
+  <div class="shell">
+    <div id="authScreen" class="auth-screen">
+      <div class="brand-badge">NEXUS CHAT // REALTIME</div>
+      <h1 class="auth-title">مراسلة فورية برقم الهاتف وكلمة السر</h1>
+      <p class="auth-sub">سجّل حساباً جديداً برقم هاتفك وكلمة سر تختارها، أو سجّل دخولك مباشرة للانضمام إلى المحادثة.</p>
+      <div class="mode-tabs">
+        <button id="tabLogin" class="tab-btn active" type="button">تسجيل الدخول</button>
+        <button id="tabRegister" class="tab-btn" type="button">اشتراك جديد</button>
       </div>
-      <button id="requestOtpBtn" type="button">إرسال كود التحقق</button>
-
-      <div id="otpSection" class="field-row" style="display: none;">
-        <label for="otpInput">كود التحقق (6 أرقام)</label>
-        <input id="otpInput" type="text" maxlength="6" placeholder="123456" dir="ltr" />
-        <button id="verifyOtpBtn" type="button">تأكيد الكود والدخول</button>
-      </div>
-
-      <div id="devHint" class="dev-hint" style="display: none;"></div>
-      <div id="errHint" class="err-hint" style="display: none;"></div>
-    </div>
-
-    <div id="chatView" class="chat-view">
-      <div class="header">
-        <div class="controls">
-          <span id="userChip" class="user-chip"></span>
-          <label>المحادثة:
-            <input id="convIdInput" type="number" value="105" min="1" />
-          </label>
-          <button id="syncBtn" class="secondary" type="button">مزامنة</button>
-          <button id="readAllBtn" class="secondary" type="button">قراءة الكل</button>
-          <button id="logoutBtn" class="danger" type="button">خروج</button>
+      <form id="authForm" class="form-grid">
+        <div class="field">
+          <label for="phoneField">رقم الهاتف</label>
+          <input id="phoneField" class="input-control" type="tel" placeholder="+967770000000" dir="ltr" required />
         </div>
-        <span id="statusBadge" class="status">غير متصل</span>
+        <div class="field">
+          <label for="passwordField">كلمة السر (6 أحرف أو أرقام فأكثر)</label>
+          <input id="passwordField" class="input-control" type="password" placeholder="••••••••" minlength="6" required />
+        </div>
+        <button id="authSubmitBtn" class="primary-cta" type="submit">دخول إلى المحادثة</button>
+      </form>
+      <div id="authError" class="alert-err" style="display: none;"></div>
+    </div>
+    <div id="chatScreen" class="chat-screen">
+      <div class="topbar">
+        <div class="topbar-left">
+          <span id="userBadge" class="pill-user"></span>
+          <label class="conv-box"><span>غرفة:</span><input id="convInput" type="number" value="105" min="1" /></label>
+          <button id="syncBtn" class="btn-ghost" type="button">مزامنة</button>
+          <button id="readAllBtn" class="btn-ghost" type="button">قراءة الكل</button>
+          <button id="logoutBtn" class="btn-danger" type="button">خروج</button>
+        </div>
+        <span id="liveBadge" class="live-status">غير متصل</span>
       </div>
-
-      <div id="typingBar" class="typing-bar"></div>
-      <div id="messagesBox" class="messages"></div>
-
-      <form id="sendForm" class="composer">
-        <input id="msgInput" type="text" placeholder="اكتب رسالتك هنا..." autocomplete="off" />
-        <button id="sendBtn" type="submit">إرسال</button>
+      <div id="typingStrip" class="typing-strip"></div>
+      <div id="streamBox" class="stream"></div>
+      <form id="msgForm" class="composer">
+        <input id="msgInput" type="text" placeholder="اكتب رسالة فورية..." autocomplete="off" />
+        <button class="send-btn" type="submit">إرسال</button>
       </form>
     </div>
   </div>
-
   <script>
-    const authBox = document.getElementById("authBox");
-    const chatView = document.getElementById("chatView");
-    const phoneInput = document.getElementById("phoneInput");
-    const otpInput = document.getElementById("otpInput");
-    const otpSection = document.getElementById("otpSection");
-    const requestOtpBtn = document.getElementById("requestOtpBtn");
-    const verifyOtpBtn = document.getElementById("verifyOtpBtn");
-    const devHint = document.getElementById("devHint");
-    const errHint = document.getElementById("errHint");
-
-    const userChip = document.getElementById("userChip");
-    const convIdInput = document.getElementById("convIdInput");
-    const syncBtn = document.getElementById("syncBtn");
-    const readAllBtn = document.getElementById("readAllBtn");
-    const logoutBtn = document.getElementById("logoutBtn");
-    const statusBadge = document.getElementById("statusBadge");
-    const typingBar = document.getElementById("typingBar");
-    const messagesBox = document.getElementById("messagesBox");
-    const sendForm = document.getElementById("sendForm");
+    let authMode = "login", socket = null, currentUser = null, lastSyncedMsgId = 0, typingTimer = null, isTypingNow = false;
+    const typingPeers = new Set(), msgIdToDomId = new Map();
+    const authScreen = document.getElementById("authScreen"), chatScreen = document.getElementById("chatScreen");
+    const tabLogin = document.getElementById("tabLogin"), tabRegister = document.getElementById("tabRegister");
+    const authForm = document.getElementById("authForm"), phoneField = document.getElementById("phoneField");
+    const passwordField = document.getElementById("passwordField"), authSubmitBtn = document.getElementById("authSubmitBtn");
+    const authError = document.getElementById("authError"), userBadge = document.getElementById("userBadge");
+    const convInput = document.getElementById("convInput"), syncBtn = document.getElementById("syncBtn");
+    const readAllBtn = document.getElementById("readAllBtn"), logoutBtn = document.getElementById("logoutBtn");
+    const liveBadge = document.getElementById("liveBadge"), typingStrip = document.getElementById("typingStrip");
+    const streamBox = document.getElementById("streamBox"), msgForm = document.getElementById("msgForm");
     const msgInput = document.getElementById("msgInput");
 
-    let socket = null;
-    let currentUser = null;
-    let accessToken = null;
-    let lastSyncedMsgId = 0;
-    let typingTimeout = null;
-    let currentlyTyping = false;
-    const typingUsers = new Set();
-    const serverIdToDomId = new Map();
-
-    function showAuthError(msg) {
-      errHint.textContent = msg;
-      errHint.style.display = "block";
+    function setAuthMode(mode) {
+      authMode = mode; authError.style.display = "none";
+      tabLogin.classList.toggle("active", mode === "login");
+      tabRegister.classList.toggle("active", mode === "register");
+      authSubmitBtn.textContent = mode === "login" ? "دخول إلى المحادثة" : "إنشاء الحساب والدخول";
     }
-
-    function clearAuthMessages() {
-      errHint.style.display = "none";
-      devHint.style.display = "none";
+    tabLogin.addEventListener("click", () => setAuthMode("login"));
+    tabRegister.addEventListener("click", () => setAuthMode("register"));
+    function showErr(msg) { authError.textContent = msg; authError.style.display = "block"; }
+    function makeUuid() { return crypto?.randomUUID ? crypto.randomUUID() : String(Date.now()) + "-" + Math.random().toString(16).slice(2); }
+    function pushSys(t) { const d = document.createElement("div"); d.className = "bubble sys"; d.textContent = t; streamBox.appendChild(d); streamBox.scrollTop = streamBox.scrollHeight; }
+    function refreshTyping() { typingStrip.textContent = typingPeers.size ? `يتم الكتابة الآن بواسطة: ${Array.from(typingPeers).map((u)=>"#"+u).join("، ")}` : ""; }
+    function sendTyping(st) {
+      const c = Number(convInput.value);
+      if (!socket || socket.readyState !== WebSocket.OPEN || !c || isTypingNow === st) return;
+      isTypingNow = st;
+      socket.send(JSON.stringify({ type: "typing.update", request_id: `t-${Date.now()}`, payload: { conversation_id: c, is_typing: st } }));
     }
-
-    function createUuid() {
-      if (crypto && typeof crypto.randomUUID === "function") return crypto.randomUUID();
-      return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
-        const r = (Math.random() * 16) | 0;
-        const v = c === "x" ? r : (r & 0x3) | 0x8;
-        return v.toString(16);
-      });
+    function sendRead(id) {
+      const c = Number(convInput.value);
+      if (!socket || socket.readyState !== WebSocket.OPEN || !c || !id) return;
+      socket.send(JSON.stringify({ type: "message.read", request_id: `r-${Date.now()}`, payload: { conversation_id: c, up_to_message_id: id } }));
     }
-
-    function addSystemNote(text) {
-      const div = document.createElement("div");
-      div.className = "msg sys";
-      div.textContent = text;
-      messagesBox.appendChild(div);
-      messagesBox.scrollTop = messagesBox.scrollHeight;
-    }
-
-    function updateTypingIndicatorUi() {
-      if (typingUsers.size === 0) {
-        typingBar.textContent = "";
-        return;
+    function renderBubble({ id, clientMsgId, senderId, body, createdAt, status }) {
+      const mine = Number(senderId) === Number(currentUser?.id), domId = `m-${clientMsgId}`;
+      let b = document.getElementById(domId);
+      if (typeof id === "number" && id > 0) msgIdToDomId.set(id, domId);
+      if (!b) {
+        b = document.createElement("div"); b.id = domId; b.className = `bubble ${mine ? "mine" : "other"}`;
+        const t = document.createElement("div"); t.textContent = body;
+        const meta = document.createElement("div"); meta.className = "bubble-meta";
+        const w = document.createElement("span"); w.textContent = mine ? `أنت (#${senderId})` : `مستخدم #${senderId}`;
+        const s = document.createElement("span"); s.className = "st-label";
+        s.textContent = `${status || ""} ${createdAt ? new Date(createdAt).toLocaleTimeString("ar") : ""}`.trim();
+        meta.append(w, s); b.append(t, meta); streamBox.appendChild(b);
+      } else if (status) {
+        const s = b.querySelector(".st-label");
+        if (s) s.textContent = `${status} ${createdAt ? new Date(createdAt).toLocaleTimeString("ar") : ""}`.trim();
       }
-      const names = Array.from(typingUsers).map((id) => `مستخدم ${id}`);
-      typingBar.textContent = `✍️ ${names.join(" و ")} يكتب الآن...`;
+      if (typeof id === "number" && id > lastSyncedMsgId) lastSyncedMsgId = id;
+      streamBox.scrollTop = streamBox.scrollHeight;
     }
-
-    function sendTypingState(isTyping) {
-      const convId = Number(convIdInput.value);
-      if (!socket || socket.readyState !== WebSocket.OPEN || !convId) return;
-      if (currentlyTyping === isTyping) return;
-      currentlyTyping = isTyping;
-      socket.send(
-        JSON.stringify({
-          type: "typing.update",
-          request_id: `typing-${Date.now()}`,
-          payload: { conversation_id: convId, is_typing: isTyping },
-        })
-      );
-    }
-
-    function sendReadUpTo(messageId) {
-      const convId = Number(convIdInput.value);
-      if (!socket || socket.readyState !== WebSocket.OPEN || !convId || !messageId) return;
-      socket.send(
-        JSON.stringify({
-          type: "message.read",
-          request_id: `read-${Date.now()}`,
-          payload: { conversation_id: convId, up_to_message_id: messageId },
-        })
-      );
-    }
-
-    function renderMessage({ id, clientMsgId, senderId, body, createdAt, statusLabel }) {
-      const isMine = Number(senderId) === Number(currentUser?.id);
-      const domId = `msg-${clientMsgId}`;
-      let div = document.getElementById(domId);
-
-      if (typeof id === "number" && id > 0) {
-        serverIdToDomId.set(id, domId);
+    function syncMessages() {
+      if (socket && socket.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({ type: "sync.catchup", request_id: `s-${Date.now()}`, payload: { after_message_id: lastSyncedMsgId, limit: 100 } }));
       }
-
-      if (!div) {
-        div = document.createElement("div");
-        div.id = domId;
-        div.className = `msg ${isMine ? "mine" : "other"}`;
-
-        const bodyEl = document.createElement("div");
-        bodyEl.textContent = body;
-
-        const metaEl = document.createElement("div");
-        metaEl.className = "meta";
-
-        const leftMeta = document.createElement("span");
-        leftMeta.textContent = isMine ? `أنت (${senderId})` : `مستخدم ${senderId}`;
-
-        const rightMeta = document.createElement("span");
-        rightMeta.className = "status-text";
-        const timeStr = createdAt ? new Date(createdAt).toLocaleTimeString("ar") : "";
-        rightMeta.textContent = `${statusLabel || ""} ${timeStr}`.trim();
-
-        metaEl.appendChild(leftMeta);
-        metaEl.appendChild(rightMeta);
-        div.appendChild(bodyEl);
-        div.appendChild(metaEl);
-        messagesBox.appendChild(div);
-      } else if (statusLabel) {
-        const statusEl = div.querySelector(".status-text");
-        if (statusEl) {
-          const timeStr = createdAt ? new Date(createdAt).toLocaleTimeString("ar") : "";
-          statusEl.textContent = `${statusLabel} ${timeStr}`.trim();
-        }
-      }
-
-      if (typeof id === "number" && id > lastSyncedMsgId) {
-        lastSyncedMsgId = id;
-      }
-      messagesBox.scrollTop = messagesBox.scrollHeight;
     }
-
-    function requestSync() {
-      if (!socket || socket.readyState !== WebSocket.OPEN) return;
-      socket.send(
-        JSON.stringify({
-          type: "sync.catchup",
-          request_id: `sync-${Date.now()}`,
-          payload: { after_message_id: lastSyncedMsgId, limit: 100 },
-        })
-      );
+    function startSession(token, user) {
+      currentUser = user; localStorage.setItem("nx_token", token); localStorage.setItem("nx_user", JSON.stringify(user));
+      authScreen.style.display = "none"; chatScreen.classList.add("active");
+      userBadge.textContent = `${user.phone} • #${user.id}`; streamBox.innerHTML = ""; lastSyncedMsgId = 0;
+      const proto = location.protocol === "https:" ? "wss" : "ws";
+      socket = new WebSocket(`${proto}://${location.host}/ws?token=${encodeURIComponent(token)}`);
+      socket.addEventListener("open", () => { liveBadge.textContent = "متصل"; liveBadge.classList.add("online"); syncMessages(); });
+      socket.addEventListener("message", (ev) => {
+        let env; try { env = JSON.parse(ev.data); } catch { return; }
+        if (env.type === "message.ack") renderBubble({ id: env.payload.server_msg_id, clientMsgId: env.payload.client_msg_id, senderId: currentUser.id, body: "", createdAt: env.payload.created_at, status: `✓ #${env.payload.server_msg_id}` });
+        else if (env.type === "message.new") {
+          renderBubble({ id: env.payload.message_id, clientMsgId: env.payload.client_msg_id, senderId: env.payload.sender_id, body: env.payload.body, createdAt: env.payload.created_at, status: `#${env.payload.message_id}` });
+          if (Number(env.payload.sender_id) !== Number(currentUser.id)) sendRead(env.payload.message_id);
+        } else if (env.type === "typing.update") {
+          env.payload.is_typing ? typingPeers.add(env.payload.user_id) : typingPeers.delete(env.payload.user_id);
+          refreshTyping();
+        } else if (env.type === "receipt.update") {
+          const domId = msgIdToDomId.get(env.payload.message_id);
+          const s = domId && Number(env.payload.reader_id) !== Number(currentUser.id) ? document.getElementById(domId)?.querySelector(".st-label") : null;
+          if (s) s.textContent = `✓✓ مقروء #${env.payload.message_id}`;
+        } else if (env.type === "sync.catchup.result") {
+          for (const m of env.payload.messages) renderBubble({ id: m.id, clientMsgId: m.client_msg_id, senderId: m.sender_id, body: m.body, createdAt: m.created_at, status: `✓ #${m.id}` });
+          if (env.payload.last_message_id > lastSyncedMsgId) lastSyncedMsgId = env.payload.last_message_id;
+        } else if (env.type === "error") pushSys(`تنبيه: ${env.payload.message}`);
+      });
+      socket.addEventListener("close", () => { liveBadge.textContent = "غير متصل"; liveBadge.classList.remove("online"); socket = null; });
     }
-
-    function openChatSession(token, user) {
-      accessToken = token;
-      currentUser = user;
-      localStorage.setItem("wa_access_token", token);
-      localStorage.setItem("wa_user", JSON.stringify(user));
-
-      authBox.style.display = "none";
-      chatView.classList.add("active");
-      userChip.textContent = `${user.phone} (#${user.id})`;
-      messagesBox.innerHTML = "";
-      lastSyncedMsgId = 0;
-
-      const proto = window.location.protocol === "https:" ? "wss" : "ws";
-      const wsUrl = `${proto}://${window.location.host}/ws?token=${encodeURIComponent(token)}`;
-      addSystemNote("جارٍ الاتصال بالخادم...");
-      socket = new WebSocket(wsUrl);
-
-      socket.addEventListener("open", () => {
-        statusBadge.textContent = "متصل";
-        statusBadge.classList.add("connected");
-        addSystemNote("تم الاتصال بنجاح.");
-        requestSync();
-      });
-
-      socket.addEventListener("message", (event) => {
-        let envelope;
-        try {
-          envelope = JSON.parse(event.data);
-        } catch {
-          return;
-        }
-
-        if (envelope.type === "connection.ready") {
-          addSystemNote(`مرحباً بك (${envelope.payload.phone})`);
-        } else if (envelope.type === "message.ack") {
-          const p = envelope.payload;
-          renderMessage({
-            id: p.server_msg_id,
-            clientMsgId: p.client_msg_id,
-            senderId: currentUser.id,
-            body: "",
-            createdAt: p.created_at,
-            statusLabel: `✓ تم الإرسال (#${p.server_msg_id})`,
-          });
-        } else if (envelope.type === "message.new") {
-          const p = envelope.payload;
-          renderMessage({
-            id: p.message_id,
-            clientMsgId: p.client_msg_id,
-            senderId: p.sender_id,
-            body: p.body,
-            createdAt: p.created_at,
-            statusLabel: `#${p.message_id}`,
-          });
-          if (Number(p.sender_id) !== Number(currentUser.id)) {
-            sendReadUpTo(p.message_id);
-          }
-        } else if (envelope.type === "typing.update") {
-          const { user_id, is_typing } = envelope.payload;
-          if (is_typing) typingUsers.add(user_id);
-          else typingUsers.delete(user_id);
-          updateTypingIndicatorUi();
-        } else if (envelope.type === "receipt.update") {
-          const p = envelope.payload;
-          const domId = serverIdToDomId.get(p.message_id);
-          if (domId && Number(p.reader_id) !== Number(currentUser.id)) {
-            const el = document.getElementById(domId);
-            const statusEl = el ? el.querySelector(".status-text") : null;
-            if (statusEl) {
-              statusEl.textContent = `✓✓ مقروء بواسطة ${p.reader_id} (#${p.message_id})`;
-            }
-          }
-        } else if (envelope.type === "sync.catchup.result") {
-          const { messages, last_message_id } = envelope.payload;
-          for (const m of messages) {
-            renderMessage({
-              id: m.id,
-              clientMsgId: m.client_msg_id,
-              senderId: m.sender_id,
-              body: m.body,
-              createdAt: m.created_at,
-              statusLabel: `✓ #${m.id}`,
-            });
-          }
-          if (typeof last_message_id === "number" && last_message_id > lastSyncedMsgId) {
-            lastSyncedMsgId = last_message_id;
-          }
-        } else if (envelope.type === "error") {
-          addSystemNote(`خطأ [${envelope.payload.code}]: ${envelope.payload.message}`);
-        }
-      });
-
-      socket.addEventListener("close", (ev) => {
-        statusBadge.textContent = "غير متصل";
-        statusBadge.classList.remove("connected");
-        addSystemNote(`انقطع الاتصال (${ev.code})`);
-        socket = null;
-      });
-    }
-
-    requestOtpBtn.addEventListener("click", async () => {
-      clearAuthMessages();
-      const phone = phoneInput.value.trim();
-      if (!phone) return showAuthError("أدخل رقم الهاتف أولاً.");
-
-      requestOtpBtn.disabled = true;
+    authForm.addEventListener("submit", async (e) => {
+      e.preventDefault(); authError.style.display = "none"; authSubmitBtn.disabled = true;
       try {
-        const res = await fetch("/api/auth/request-otp", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ phone }),
+        const res = await fetch(authMode === "register" ? "/api/auth/register" : "/api/auth/login", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ phone: phoneField.value.trim(), password: passwordField.value }),
         });
         const data = await res.json();
-        if (!res.ok) return showAuthError(data.error || "تعذر إرسال الكود.");
-
-        otpSection.style.display = "flex";
-        if (data.dev_otp_code) {
-          devHint.textContent = `وضع الاختبار: كود التحقق للرقم ${data.phone} هو: ${data.dev_otp_code}`;
-          devHint.style.display = "block";
-          otpInput.value = data.dev_otp_code;
-        }
-      } catch {
-        showAuthError("تعذر الاتصال بالخادم.");
-      } finally {
-        requestOtpBtn.disabled = false;
-      }
+        if (!res.ok) return showErr(data.error || "تعذرت العملية");
+        startSession(data.access_token, data.user);
+      } catch { showErr("تعذر الاتصال بالخادم"); }
+      finally { authSubmitBtn.disabled = false; }
     });
-
-    verifyOtpBtn.addEventListener("click", async () => {
-      clearAuthMessages();
-      const phone = phoneInput.value.trim();
-      const code = otpInput.value.trim();
-      if (!phone || !code) return showAuthError("أدخل رقم الهاتف وكود التحقق.");
-
-      verifyOtpBtn.disabled = true;
-      try {
-        const res = await fetch("/api/auth/verify-otp", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ phone, code }),
-        });
-        const data = await res.json();
-        if (!res.ok) return showAuthError(data.error || "فشل التحقق من الكود.");
-
-        openChatSession(data.access_token, data.user);
-      } catch {
-        showAuthError("تعذر الاتصال بالخادم.");
-      } finally {
-        verifyOtpBtn.disabled = false;
-      }
-    });
-
     logoutBtn.addEventListener("click", () => {
-      sendTypingState(false);
-      if (socket) socket.close(1000, "Logout");
-      localStorage.removeItem("wa_access_token");
-      localStorage.removeItem("wa_user");
-      chatView.classList.remove("active");
-      authBox.style.display = "flex";
-      otpSection.style.display = "none";
-      otpInput.value = "";
-      clearAuthMessages();
+      sendTyping(false); socket?.close(1000, "Logout");
+      localStorage.removeItem("nx_token"); localStorage.removeItem("nx_user");
+      chatScreen.classList.remove("active"); authScreen.style.display = "flex"; passwordField.value = "";
     });
-
-    syncBtn.addEventListener("click", requestSync);
-
-    readAllBtn.addEventListener("click", () => {
-      if (lastSyncedMsgId > 0) {
-        sendReadUpTo(lastSyncedMsgId);
-        addSystemNote(`تم إرسال قراءة حتى الرسالة #${lastSyncedMsgId}`);
-      }
-    });
-
-    msgInput.addEventListener("input", () => {
-      if (!socket || socket.readyState !== WebSocket.OPEN) return;
-      sendTypingState(true);
-      clearTimeout(typingTimeout);
-      typingTimeout = setTimeout(() => sendTypingState(false), 1200);
-    });
-
-    sendForm.addEventListener("submit", (e) => {
+    syncBtn.addEventListener("click", syncMessages);
+    readAllBtn.addEventListener("click", () => { if (lastSyncedMsgId > 0) { sendRead(lastSyncedMsgId); pushSys(`تمت القراءة حتى #${lastSyncedMsgId}`); } });
+    msgInput.addEventListener("input", () => { sendTyping(true); clearTimeout(typingTimer); typingTimer = setTimeout(() => sendTyping(false), 1200); });
+    msgForm.addEventListener("submit", (e) => {
       e.preventDefault();
-      const text = msgInput.value.trim();
-      const convId = Number(convIdInput.value);
+      const text = msgInput.value.trim(), convId = Number(convInput.value);
       if (!text || !convId || !socket || socket.readyState !== WebSocket.OPEN) return;
-
-      clearTimeout(typingTimeout);
-      sendTypingState(false);
-
-      const clientMsgId = createUuid();
-      renderMessage({
-        clientMsgId,
-        senderId: currentUser.id,
-        body: text,
-        createdAt: new Date().toISOString(),
-        statusLabel: "⏳ قيد الإرسال",
-      });
-
-      socket.send(
-        JSON.stringify({
-          type: "message.send",
-          request_id: `req-${Date.now()}`,
-          payload: {
-            client_msg_id: clientMsgId,
-            conversation_id: convId,
-            msg_type: "text",
-            body: text,
-          },
-        })
-      );
-
-      msgInput.value = "";
-      msgInput.focus();
+      clearTimeout(typingTimer); sendTyping(false);
+      const clientMsgId = makeUuid();
+      renderBubble({ clientMsgId, senderId: currentUser.id, body: text, createdAt: new Date().toISOString(), status: "⏳" });
+      socket.send(JSON.stringify({ type: "message.send", request_id: `q-${Date.now()}`, payload: { client_msg_id: clientMsgId, conversation_id: convId, msg_type: "text", body: text } }));
+      msgInput.value = ""; msgInput.focus();
     });
-
-    const savedToken = localStorage.getItem("wa_access_token");
-    const savedUser = localStorage.getItem("wa_user");
-    if (savedToken && savedUser) {
-      try {
-        openChatSession(savedToken, JSON.parse(savedUser));
-      } catch {
-        localStorage.removeItem("wa_access_token");
-        localStorage.removeItem("wa_user");
-      }
-    }
+    const t = localStorage.getItem("nx_token"), u = localStorage.getItem("nx_user");
+    if (t && u) { try { startSession(t, JSON.parse(u)); } catch { localStorage.clear(); } }
   </script>
 </body>
 </html>
