@@ -547,5 +547,71 @@
         btn.textContent = isPw ? "🙈" : "👁️";
       });
     </script>
+
+    <script id="wahlAuthModeFix">
+      (function() {
+        window.__wahlAuthMode = window.__wahlAuthMode || "login";
+        function setAuthMode(mode) {
+          window.__wahlAuthMode = mode === "register" ? "register" : "login";
+          if (typeof authMode !== "undefined") {
+            try { authMode = window.__wahlAuthMode; } catch {}
+          }
+          const buttons = [...document.querySelectorAll("button")];
+          const regTab = buttons.find((b) => (b.textContent || "").includes("اشتراك جديد"));
+          const loginTab = buttons.find((b) => (b.textContent || "").includes("تسجيل الدخول"));
+          const submitBtn = buttons.find((b) => {
+            const t = (b.textContent || "").trim();
+            return t === "دخول" || t === "اشتراك" || t === "إنشاء حساب" || t === "تسجيل";
+          });
+
+          if (regTab && loginTab) {
+            if (window.__wahlAuthMode === "register") {
+              regTab.style.background = "#10b981";
+              regTab.style.color = "#052e16";
+              loginTab.style.background = "transparent";
+              loginTab.style.color = "#cbd5e1";
+            } else {
+              loginTab.style.background = "#10b981";
+              loginTab.style.color = "#052e16";
+              regTab.style.background = "transparent";
+              regTab.style.color = "#cbd5e1";
+            }
+          }
+          if (submitBtn) {
+            submitBtn.textContent = window.__wahlAuthMode === "register" ? "اشتراك" : "دخول";
+          }
+        }
+
+        document.addEventListener("click", (e) => {
+          const btn = e.target.closest("button");
+          if (!btn) return;
+          const txt = (btn.textContent || "").trim();
+          if (txt.includes("اشتراك جديد")) {
+            e.preventDefault();
+            setAuthMode("register");
+          } else if (txt.includes("تسجيل الدخول")) {
+            e.preventDefault();
+            setAuthMode("login");
+          }
+        }, true);
+
+        const origFetch = window.fetch.bind(window);
+        window.fetch = async (input, init = {}) => {
+          let url = typeof input === "string" ? input : (input && input.url) || "";
+          if (url.includes("/api/auth/login") && window.__wahlAuthMode === "register") {
+            url = url.replace("/api/auth/login", "/api/auth/register");
+            input = typeof input === "string" ? url : new Request(url, input);
+          }
+          return origFetch(input, init);
+        };
+
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", () => setAuthMode(window.__wahlAuthMode));
+        } else {
+          setAuthMode(window.__wahlAuthMode);
+        }
+      })();
+    </script>
+  
 </body>
 </html>
