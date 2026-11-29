@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: whatsapp-realtime-server
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npx tsx src/server.ts
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: DB_PATH
+        value: ./chat.db
+      - key: MAX_CONCURRENT_SOCKETS
+        value: "1000"
