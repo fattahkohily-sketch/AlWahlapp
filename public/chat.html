@@ -307,6 +307,28 @@
     function setMode(m) { mode = m; authErr.style.display = "none"; tabLogin.classList.toggle("active", m === "login"); tabRegister.classList.toggle("active", m === "register"); authBtn.textContent = m === "login" ? "دخول" : "إنشاء حساب ودخول"; }
     tabLogin.addEventListener("click", () => setMode("login")); tabRegister.addEventListener("click", () => setMode("register"));
     function showAuthErr(msg) { authErr.textContent = msg; authErr.style.display = "block"; }
+    
+    async function loadServerConversations() {
+      const tok = localStorage.getItem("wahl_token");
+      if (!tok) return;
+      try {
+        const res = await fetch("/api/conversations", { headers: { Authorization: "Bearer " + tok } });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data.ok || !Array.isArray(data.conversations)) return;
+        for (const row of data.conversations) {
+          const cid = Number(row.conversation_id);
+          const title = row.peer_phones ? row.peer_phones : (cid === 105 ? "غرفة وعل آب العامة (#105)" : `محادثة #${cid}`);
+          const c = ensureChatEntry(cid, title, row.peer_phones || String(cid), cid === 105);
+          if (row.last_body) c.lastText = row.last_body;
+          if (row.last_at) c.time = new Date(row.last_at).toLocaleTimeString("ar", { hour: "2-digit", minute: "2-digit" });
+        }
+        saveChats();
+        renderChatList();
+      loadServerConversations();
+      } catch {}
+    }
+  
     function renderChatList() {
       const q = searchChatsEl.value.trim().toLowerCase();
       const filtered = chats.filter((c) => (activeFilter !== "unread" || (c.unread && c.unread > 0)) && (activeFilter !== "groups" || c.isGroup) && (!q || `${c.title} ${c.peer} ${c.lastText}`.toLowerCase().includes(q)));
@@ -330,10 +352,37 @@
     searchChatsEl.addEventListener("input", renderChatList);
     openNewChatBtn.addEventListener("click", () => { targetPeerInput.value = ""; targetLabelInput.value = ""; newChatModal.classList.add("open"); setTimeout(() => targetPeerInput.focus(), 50); });
     cancelNewChatBtn.addEventListener("click", () => newChatModal.classList.remove("open"));
-    confirmNewChatBtn.addEventListener("click", () => {
+    confirmNewChatBtn.addEventListener("click", async () => {
       const rawPeer = targetPeerInput.value.trim(); if (!rawPeer) return targetPeerInput.focus();
-      const convId = makeConvIdFromPeer(rawPeer); const title = targetLabelInput.value.trim() || (rawPeer.startsWith("+") ? rawPeer : `محادثة ${rawPeer}`);
-      ensureChatEntry(convId, title, rawPeer, false); newChatModal.classList.remove("open"); renderChatList(); openRoom(convId);
+      const customLabel = targetLabelInput.value.trim();
+      const tok = localStorage.getItem("wahl_token");
+      if (/^\+?\d{7,15}$/.test(rawPeer.replace(/\s+/g, "")) && tok) {
+        try {
+          const res = await fetch("/api/conversations/direct", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok },
+            body: JSON.stringify({ phone: rawPeer })
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            alert(data.error || "تعذر العثور على هذا الرقم");
+            return;
+          }
+          const convId = Number(data.conversation_id);
+          const title = customLabel || data.peer?.phone || rawPeer;
+          ensureChatEntry(convId, title, data.peer?.phone || rawPeer, false);
+          newChatModal.classList.remove("open");
+          renderChatList();
+          openRoom(convId);
+          return;
+        } catch {}
+      }
+      const convId = makeConvIdFromPeer(rawPeer);
+      const title = customLabel || (rawPeer.startsWith("+") ? rawPeer : `محادثة ${rawPeer}`);
+      ensureChatEntry(convId, title, rawPeer, false);
+      newChatModal.classList.remove("open");
+      renderChatList();
+      openRoom(convId);
     });
     function openRoom(convId) {
       activeConvId = Number(convId); const c = ensureChatEntry(activeConvId); c.unread = 0; saveChats(); renderChatList();
@@ -413,7 +462,7 @@
       roomInput.value = ""; roomInput.focus();
     });
     markReadBtn.addEventListener("click", () => { if (activeConvId && lastMsgId > 0 && socket && socket.readyState === WebSocket.OPEN) { socket.send(JSON.stringify({ type: "message.read", request_id: `r-${Date.now()}`, payload: { conversation_id: activeConvId, up_to_message_id: lastMsgId } })); appendSys("تم تحديد الرسائل كمقروءة"); } });
-    syncAllBtn.addEventListener("click", requestSync);
+    syncAllBtn.addEventListener("click", () => { requestSync(); loadServerConversations(); });
     logoutBtn.addEventListener("click", () => { sendTyping(false); socket?.close(1000, "Logout"); localStorage.removeItem("wahl_token"); localStorage.removeItem("wahl_user"); activeConvId = null; roomScreen.classList.remove("active"); homeScreen.classList.remove("active"); authScreen.style.display = "flex"; passInput.value = ""; });
     const savedTok = localStorage.getItem("wahl_token"), savedUsr = localStorage.getItem("wahl_user");
     if (savedTok && savedUsr) { try { connectWs(savedTok, JSON.parse(savedUsr)); } catch { localStorage.removeItem("wahl_token"); localStorage.removeItem("wahl_user"); } }
