@@ -1,6 +1,6 @@
 import Fastify, { FastifyRequest } from "fastify";
 import websocket from "@fastify/websocket";
-import type { WebSocket } from "ws";
+import { WebSocket } from "ws";
 import Database from "better-sqlite3";
 import { randomBytes, randomInt, randomUUID, scryptSync, timingSafeEqual } from "crypto";
 import fs from "fs";
@@ -59,7 +59,20 @@ if (!userColumns.some((c) => c.name === "password_hash")) {
 
 function hashPassword(password: string): string {
   const salt = randomBytes(16).toString("hex");
-  return `${salt}:${scryptSync(password, salt, 64).toString("hex")}`; } function verifyPassword(password: string, storedHash: string): boolean { if (!storedHash \vert{}\vert{} !storedHash.includes(":")) return false; const [salt, originalHex] = storedHash.split(":"); const a = scryptSync(password, salt, 64); const b = Buffer.from(originalHex, "hex"); return a.length === b.length && timingSafeEqual(a, b); } function normalizePhone(raw: string): string \vert{} null { const digits = raw.replace(/[^\d+]/g, "").trim().replace(/\+/g, ""); return digits.length >= 7 && digits.length <= 15 ? `+${digits}` : null;
+  return `${salt}:${scryptSync(password, salt, 64).toString("hex")}`;
+}
+
+function verifyPassword(password: string, storedHash: string): boolean {
+  if (!storedHash || !storedHash.includes(":")) return false;
+  const [salt, originalHex] = storedHash.split(":");
+  const a = scryptSync(password, salt, 64);
+  const b = Buffer.from(originalHex, "hex");
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+function normalizePhone(raw: string): string | null {
+  const digits = raw.replace(/[^\d+]/g, "").trim().replace(/\+/g, "");
+  return digits.length >= 7 && digits.length <= 15 ? `+${digits}` : null;
 }
 
 const stmtInsertMember = db.prepare(`INSERT OR IGNORE INTO conversation_members (conversation_id, user_id) VALUES (?, ?)`);
