@@ -613,5 +613,142 @@
       })();
     </script>
   
+
+<script id="wahlDirectRegisterFix">
+(function() {
+  if (window.__wahlDirectRegisterBound) return;
+  window.__wahlDirectRegisterBound = true;
+  window.__wahlMode = "login";
+
+  function findAuthInputs() {
+    const inputs = [...document.querySelectorAll("input")];
+    const phoneInput = inputs.find((i) => {
+      const t = (i.type || "").toLowerCase();
+      const p = (i.placeholder || "") + " " + (i.name || "") + " " + (i.id || "") + " " + (i.getAttribute("aria-label") || "");
+      return t === "tel" || /phone|هاتف|رقم|\+967|77|78/i.test(p);
+    }) || inputs[0] || null;
+
+    const passInput = inputs.find((i) => {
+      const t = (i.type || "").toLowerCase();
+      const p = (i.placeholder || "") + " " + (i.name || "") + " " + (i.id || "") + " " + (i.getAttribute("aria-label") || "");
+      return t === "password" || /pass|كلمة|سر/i.test(p) || (i.type === "text" && i !== phoneInput);
+    }) || inputs[1] || null;
+
+    return { phoneInput, passInput };
+  }
+
+  function showAuthMsg(msg, isErr) {
+    let box = document.getElementById("wahlAuthStatusBox");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "wahlAuthStatusBox";
+      box.style.cssText = "margin-top:10px;padding:8px 12px;border-radius:8px;font-size:13px;text-align:center;";
+      const { passInput } = findAuthInputs();
+      const anchor = (passInput && (passInput.closest("form") || passInput.parentElement)) || document.body;
+      anchor.appendChild(box);
+    }
+    box.textContent = msg;
+    box.style.background = isErr ? "#450a0a" : "#064e3b";
+    box.style.color = isErr ? "#fecaca" : "#a7f3d0";
+    box.style.border = isErr ? "1px solid #991b1b" : "1px solid #065f46";
+  }
+
+  function paintTabs() {
+    const btns = [...document.querySelectorAll("button")];
+    const regTab = btns.find((b) => (b.textContent || "").includes("اشتراك جديد"));
+    const loginTab = btns.find((b) => (b.textContent || "").includes("تسجيل الدخول"));
+    const actionBtn = btns.find((b) => {
+      const t = (b.textContent || "").trim();
+      return t === "دخول" || t === "اشتراك" || t === "إنشاء حساب";
+    });
+    if (regTab && loginTab) {
+      if (window.__wahlMode === "register") {
+        regTab.style.background = "#10b981";
+        regTab.style.color = "#052e16";
+        loginTab.style.background = "transparent";
+        loginTab.style.color = "#cbd5e1";
+      } else {
+        loginTab.style.background = "#10b981";
+        loginTab.style.color = "#052e16";
+        regTab.style.background = "transparent";
+        regTab.style.color = "#cbd5e1";
+      }
+    }
+    if (actionBtn) {
+      actionBtn.textContent = window.__wahlMode === "register" ? "اشتراك" : "دخول";
+    }
+  }
+
+  document.addEventListener("click", async (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    const txt = (btn.textContent || "").trim();
+
+    if (txt.includes("اشتراك جديد")) {
+      e.preventDefault();
+      e.stopPropagation();
+      window.__wahlMode = "register";
+      paintTabs();
+      showAuthMsg("وضع اشتراك جديد مفعّل — أدخل رقم الهاتف وكلمة السر ثم اضغط اشتراك", false);
+      return;
+    }
+
+    if (txt.includes("تسجيل الدخول")) {
+      e.preventDefault();
+      e.stopPropagation();
+      window.__wahlMode = "login";
+      paintTabs();
+      showAuthMsg("وضع تسجيل الدخول مفعّل", false);
+      return;
+    }
+
+    if (window.__wahlMode === "register" && (txt === "اشتراك" || txt === "دخول" || txt === "إنشاء حساب")) {
+      e.preventDefault();
+      e.stopPropagation();
+      const { phoneInput, passInput } = findAuthInputs();
+      const phone = (phoneInput && phoneInput.value || "").trim();
+      const password = (passInput && passInput.value || "").trim();
+      if (!phone || password.length < 6) {
+        showAuthMsg("أدخل رقم هاتف صحيح وكلمة سر (6 أحرف أو أرقام فأكثر)", true);
+        return;
+      }
+      btn.disabled = true;
+      const oldLabel = btn.textContent;
+      btn.textContent = "جاري الاشتراك...";
+      try {
+        const res = await fetch("/api/auth/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ phone, password })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showAuthMsg(data.error || "تعذر إتمام الاشتراك", true);
+          return;
+        }
+        const tok = data.access_token || data.token;
+        if (tok) {
+          localStorage.setItem("wahl_token", tok);
+        }
+        localStorage.setItem("wahl_phone", phone);
+        showAuthMsg("تم الاشتراك بنجاح! جاري التحويل...", false);
+        setTimeout(() => location.reload(), 400);
+      } catch (err) {
+        showAuthMsg("خطأ في الاتصال بالخادم", true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = oldLabel;
+      }
+    }
+  }, true);
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", paintTabs);
+  } else {
+    paintTabs();
+  }
+})();
+</script>
+
 </body>
 </html>
