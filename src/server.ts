@@ -339,6 +339,47 @@ async function start() {
     socket.on("close", () => unregisterSocket(userId, socket));
   });
 
+  
+  function getAuthedUserId(req: any): number | null {
+    const h = String(req.headers?.authorization || "");
+    const tok = h.startsWith("Bearer ") ? h.slice(7).trim() : String(req.query?.token || "").trim();
+    if (!tok) return null;
+    const row = db.prepare(`SELECT id FROM users WHERE session_token = ?`).get(tok) as { id: number } | undefined;
+    return row ? Number(row.id) : null;
+  }
+
+  app.post("/api/conversations/direct", async (req: any, reply) => {
+    const meId = getAuthedUserId(req);
+    if (!meId) return reply.code(401).send({ error: "غير مصرح بالدخول" });
+    const rawPhone = String(req.body?.phone || "").trim();
+    const digits = rawPhone.replace(/[^\d+]/g, "").trim().replace(/\+/g, "");
+    const normPhone = digits.length >= 7 && digits.length <= 15 ? `+${digits}` : null;
+    if (!normPhone) return reply.code(400).send({ error: "أدخل رقم هاتف صحيحاً" });
+    const peer = db.prepare(`SELECT id, phone FROM users WHERE phone = ?`).get(normPhone) as { id: number; phone: string } | undefined;
+    if (!peer) return reply.code(404).send({ error: "هذا الرقم غير مسجل في وعل آب بعد" });
+    const a = Math.min(meId, Number(peer.id));
+    const b = Math.max(meId, Number(peer.id));
+    const convId = 100000000 + a * 100000 + b;
+    addMemberCached(convId, meId);
+    addMemberCached(convId, Number(peer.id));
+    return { ok: true, conversation_id: convId, peer: { id: Number(peer.id), phone: peer.phone } };
+  });
+
+  app.get("/api/conversations", async (req: any, reply) => {
+    const meId = getAuthedUserId(req);
+    if (!meId) return reply.code(401).send({ error: "غير مصرح بالدخول" });
+    const rows = db.prepare(`
+      SELECT cm.conversation_id,
+        (SELECT body FROM messages m WHERE m.conversation_id = cm.conversation_id ORDER BY m.id DESC LIMIT 1) AS last_body,
+        (SELECT created_at FROM messages m WHERE m.conversation_id = cm.conversation_id ORDER BY m.id DESC LIMIT 1) AS last_at,
+        (SELECT GROUP_CONCAT(u.phone, "، ") FROM conversation_members cm2 JOIN users u ON u.id = cm2.user_id WHERE cm2.conversation_id = cm.conversation_id AND cm2.user_id != ?) AS peer_phones
+      FROM conversation_members cm
+      WHERE cm.user_id = ?
+      ORDER BY cm.conversation_id DESC
+    `).all(meId, meId) as any[];
+    return { ok: true, conversations: rows };
+  });
+
   await app.listen({ port: PORT, host: HOST });
 }
 
