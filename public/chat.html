@@ -329,6 +329,18 @@
       } catch {}
     }
   
+    
+    async function leaveConversation(convId) {
+      const tok = localStorage.getItem("wahl_token");
+      if (!tok) return;
+      try {
+        await fetch(`/api/conversations/${convId}/leave`, {
+          method: "DELETE",
+          headers: { Authorization: "Bearer " + tok }
+        });
+      } catch {}
+    }
+  
     function renderChatList() {
       const q = searchChatsEl.value.trim().toLowerCase();
       const filtered = chats.filter((c) => (activeFilter !== "unread" || (c.unread && c.unread > 0)) && (activeFilter !== "groups" || c.isGroup) && (!q || `${c.title} ${c.peer} ${c.lastText}`.toLowerCase().includes(q)));

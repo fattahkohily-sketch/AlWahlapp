@@ -398,6 +398,19 @@ async function start() {
     return { ok: true, conversation_id: convId, messages: rows };
   });
 
+  
+  app.delete("/api/conversations/:id/leave", async (req: any, reply) => {
+    const meId = getAuthedUserId(req);
+    if (!meId) return reply.code(401).send({ error: "غير مصرح بالدخول" });
+    const convId = Number(req.params?.id);
+    if (!convId || Number.isNaN(convId) || convId <= 0) return reply.code(400).send({ error: "معرف المحادثة غير صحيح" });
+    db.prepare(`DELETE FROM conversation_members WHERE conversation_id = ? AND user_id = ?`).run(convId, meId);
+    if (typeof membersCacheByConv !== "undefined" && membersCacheByConv?.delete) {
+      membersCacheByConv.delete(convId);
+    }
+    return { ok: true, conversation_id: convId, left: true };
+  });
+
   await app.listen({ port: PORT, host: HOST });
 }
 
