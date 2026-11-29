@@ -380,6 +380,24 @@ async function start() {
     return { ok: true, conversations: rows };
   });
 
+  
+  app.get("/api/conversations/:id/messages", async (req: any, reply) => {
+    const meId = getAuthedUserId(req);
+    if (!meId) return reply.code(401).send({ error: "غير مصرح بالدخول" });
+    const convId = Number(req.params?.id);
+    if (!convId || Number.isNaN(convId) || convId <= 0) return reply.code(400).send({ error: "معرف المحادثة غير صحيح" });
+    if (!ensureMember(convId, meId)) return reply.code(403).send({ error: "لست عضواً في هذه المحادثة" });
+    const limit = Math.min(Number(req.query?.limit) || 50, 200);
+    const rows = db.prepare(`
+      SELECT id, client_msg_id, conversation_id, sender_id, msg_type, body, created_at
+      FROM messages
+      WHERE conversation_id = ?
+      ORDER BY id DESC
+      LIMIT ?
+    `).all(convId, limit).reverse();
+    return { ok: true, conversation_id: convId, messages: rows };
+  });
+
   await app.listen({ port: PORT, host: HOST });
 }
 

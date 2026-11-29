@@ -389,7 +389,22 @@
       homeScreen.classList.remove("active"); roomScreen.classList.add("active");
       roomTitle.textContent = c.title; roomAvatar.textContent = (c.title || "و").trim().charAt(0).toUpperCase(); roomAvatar.style.background = colorForKey(c.peer || c.id);
       roomSub.textContent = socket && socket.readyState === WebSocket.OPEN ? `متصل • غرفة #${activeConvId}` : "غير متصل";
-      msgsArea.innerHTML = ""; appendSys(`أنت الآن في محادثة: ${c.title}`); requestSync(); roomInput.focus();
+      msgsArea.innerHTML = ""; appendSys(`أنت الآن في محادثة: ${c.title}`);
+      (async () => {
+        const tok = localStorage.getItem("wahl_token");
+        if (!tok) return;
+        try {
+          const r = await fetch(`/api/conversations/${activeConvId}/messages?limit=50`, { headers: { Authorization: "Bearer " + tok } });
+          if (!r.ok) return;
+          const d = await r.json();
+          if (d.ok && Array.isArray(d.messages)) {
+            for (const m of d.messages) {
+              appendMsg({ id: m.id, clientMsgId: m.client_msg_id, senderId: m.sender_id, body: m.body, createdAt: m.created_at, statusText: "✓" });
+            }
+          }
+        } catch {}
+      })();
+      requestSync(); roomInput.focus();
     }
     backToListBtn.addEventListener("click", () => { sendTyping(false); activeConvId = null; roomScreen.classList.remove("active"); homeScreen.classList.add("active"); renderChatList(); });
     function appendSys(text) { const d = document.createElement("div"); d.className = "msg sys"; d.textContent = text; msgsArea.append(d); msgsArea.scrollTop = msgsArea.scrollHeight; }
