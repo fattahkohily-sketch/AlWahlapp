@@ -173,6 +173,36 @@
       width: 42px; height: 42px; border-radius: 50%; border: none;
       background: var(--green); color: #061310; font-weight: 900; font-size: 15px; cursor: pointer;
     }
+  
+    #longPressBar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      border-radius: 10px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: #f8fafc;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    #longPressBar.active { display: flex; }
+    #longPressActions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .lp-act-btn {
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #e2e8f0;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .lp-act-btn.danger { border-color: #991b1b; background: #450a0a; color: #fecaca; }
+    .chat-row.selected-lp { outline: 2px solid #38bdf8; background: #1e293b; }
+  
   </style>
 </head>
 <body>
@@ -340,6 +370,18 @@
         });
       } catch {}
     }
+  
+    
+    <div id="longPressBar" dir="rtl">
+      <span id="longPressTargetLabel">محادثة محددة</span>
+      <div id="longPressActions">
+        <button type="button" class="lp-act-btn danger" data-lp-act="delete">حذف</button>
+        <button type="button" class="lp-act-btn" data-lp-act="archive">أرشفة</button>
+        <button type="button" class="lp-act-btn" data-lp-act="hide">إخفاء</button>
+        <button type="button" class="lp-act-btn" data-lp-act="leave">خروج</button>
+        <button type="button" class="lp-act-btn" data-lp-act="cancel">إلغاء</button>
+      </div>
+    </div>
   
     function renderChatList() {
       const q = searchChatsEl.value.trim().toLowerCase();
