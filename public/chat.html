@@ -197,7 +197,7 @@
         </div>
         <div class="field">
           <label for="passInput">كلمة السر (6 أحرف أو أرقام فأكثر)</label>
-          <input id="passInput" class="inp" type="password" placeholder="••••••••" minlength="6" required />
+          <div style="display:flex;align-items:center;gap:8px;width:100%"><input id="passInput" class="inp" type="password" placeholder="••••••••" minlength="6" required /><button type="button" class="togglePassBtn" data-target="passInput" aria-label="إظهار أو إخفاء كلمة السر" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#e2e8f0;cursor:pointer;">👁️</button></div>
         </div>
         <button id="authBtn" class="btn-main" type="submit">دخول</button>
       </form>
@@ -482,5 +482,16 @@
     const savedTok = localStorage.getItem("wahl_token"), savedUsr = localStorage.getItem("wahl_user");
     if (savedTok && savedUsr) { try { connectWs(savedTok, JSON.parse(savedUsr)); } catch { localStorage.removeItem("wahl_token"); localStorage.removeItem("wahl_user"); } }
   </script>
+<script>
+      document.addEventListener("click", (e) => {
+        const btn = e.target.closest(".togglePassBtn");
+        if (!btn) return;
+        const inp = document.getElementById(btn.getAttribute("data-target"));
+        if (!inp) return;
+        const isPw = inp.getAttribute("type") === "password";
+        inp.setAttribute("type", isPw ? "text" : "password");
+        btn.textContent = isPw ? "🙈" : "👁️";
+      });
+    </script>
 </body>
 </html>
