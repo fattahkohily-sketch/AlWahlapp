@@ -89,6 +89,11 @@ function addMemberCached(convId: number, userId: number): void {
   stmtInsertMember.run(convId, userId);
   (membersCacheByConv.get(convId) || loadConversationMembersIntoCache(convId)).add(userId);
 }
+function ensureMember(convId: number, userId: number): boolean {
+  if (!convId || Number.isNaN(convId) || convId <= 0 || !userId) return false;
+  if (!isMemberCached(convId, userId)) addMemberCached(convId, userId);
+  return true;
+}
 function isMemberCached(convId: number, userId: number): boolean {
   const set = membersCacheByConv.get(convId) || loadConversationMembersIntoCache(convId);
   if (set.has(userId)) return true;
@@ -194,7 +199,7 @@ function handleSendMessage(senderId: number, socket: WebSocket, envelope: WsEnve
   if (!checkRateLimit(`ws:msg:${senderId}`, 40, 10_000)) return sendError(socket, "RATE_LIMITED", "تم تجاوز حد الإرسال مؤقتاً", envelope.request_id);
   const { client_msg_id, conversation_id, body, msg_type = "text" } = envelope.payload || {};
   if (!client_msg_id || !conversation_id || typeof body !== "string" || !body.trim()) return sendError(socket, "INVALID_PAYLOAD", "بيانات الرسالة غير مكتملة", envelope.request_id);
-  if (!isMemberCached(conversation_id, senderId)) return sendError(socket, "FORBIDDEN_MEMBER", "لست عضواً في هذه المحادثة", envelope.request_id);
+  if (!ensureMember(conversation_id, senderId)) return sendError(socket, "FORBIDDEN_MEMBER", "لست عضواً في هذه المحادثة", envelope.request_id);
   const record = saveMessageTx(senderId, client_msg_id, conversation_id, msg_type, body.trim(), new Date().toISOString());
   sendToUser(senderId, { type: "message.ack", request_id: envelope.request_id, payload: { client_msg_id: record.client_msg_id, server_msg_id: record.id, conversation_id: record.conversation_id, status: "sent", created_at: record.created_at } });
   broadcastToConversationMembers(conversation_id, senderId, { type: "message.new", payload: { message_id: record.id, client_msg_id: record.client_msg_id, conversation_id: record.conversation_id, sender_id: record.sender_id, msg_type: record.msg_type, body: record.body, created_at: record.created_at } });
@@ -204,7 +209,7 @@ function handleTypingUpdate(userId: number, socket: WebSocket, envelope: WsEnvel
   if (!checkRateLimit(`ws:typing:${userId}`, 25, 10_000)) return;
   const { conversation_id, is_typing } = envelope.payload || {};
   if (!conversation_id || typeof is_typing !== "boolean") return sendError(socket, "INVALID_PAYLOAD", "بيانات الكتابة غير مكتملة", envelope.request_id);
-  if (!isMemberCached(conversation_id, userId)) return sendError(socket, "FORBIDDEN_MEMBER", "لست عضواً في هذه المحادثة", envelope.request_id);
+  if (!ensureMember(conversation_id, userId)) return sendError(socket, "FORBIDDEN_MEMBER", "لست عضواً في هذه المحادثة", envelope.request_id);
   broadcastToConversationMembers(conversation_id, userId, { type: "typing.update", payload: { conversation_id, user_id: userId, is_typing, updated_at: new Date().toISOString() } });
 }
 
@@ -213,7 +218,7 @@ function handleMessageRead(readerId: number, socket: WebSocket, envelope: WsEnve
   const { conversation_id, message_id, up_to_message_id } = envelope.payload || {};
   const targetMaxId = Number(up_to_message_id ?? message_id);
   if (!conversation_id || Number.isNaN(targetMaxId) || targetMaxId <= 0) return sendError(socket, "INVALID_PAYLOAD", "بيانات القراءة غير مكتملة", envelope.request_id);
-  if (!isMemberCached(conversation_id, readerId)) return sendError(socket, "FORBIDDEN_MEMBER", "لست عضواً في هذه المحادثة", envelope.request_id);
+  if (!ensureMember(conversation_id, readerId)) return sendError(socket, "FORBIDDEN_MEMBER", "لست عضواً في هذه المحادثة", envelope.request_id);
   const unread = db.prepare(`SELECT id, sender_id FROM messages WHERE conversation_id = ? AND id <= ? AND sender_id != ? ORDER BY id ASC`).all(conversation_id, targetMaxId, readerId) as { id: number; sender_id: number }[];
   const readAt = new Date().toISOString();
   db.transaction(() => { for (const m of unread) stmtInsertRead.run(conversation_id, m.id, readerId, readAt); })();
