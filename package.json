@@ -13,5 +13,9 @@
   "allowScripts": {
     "better-sqlite3@13.2.0": true,
     "esbuild@0.28.2": true
-  }
+  },
+  "scripts": {
+    "start": "npx tsx src/server.ts"
+  },
+  "license": "MIT"
 }
